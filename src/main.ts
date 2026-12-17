@@ -117,7 +117,7 @@ function renderTabs(task: WebTask) {
   const completedChallenges = Object.values(state.challenge).filter(item => item.completed).length
   const certificates = completedChallenges >= 150 ? 3 : completedChallenges >= 100 ? 2 : completedChallenges >= 50 ? 1 : 0
   return `<nav class="tabs" aria-label="Learning sections">${tabs.map(tab => `<button data-tab="${tab}" class="${state.tab === tab ? 'active' : ''}">${tab}</button>`).join('')}</nav>
-  <section class="task-strip"><div><span>Chapter ${task.chapterId} · Certificates ${certificates}/3 · Challenges ${completedChallenges}/150</span><strong>${task.title}</strong></div><div class="task-nav"><button id="prevTask">‹ Previous</button><span>${task.taskNo} / 10</span><button id="nextTask">Next ›</button></div></section>`
+  <section class="task-strip"><div><span>Chapter ${task.chapterId} · Certificates ${certificates}/3 · Challenges ${completedChallenges}/150</span><strong>${task.title}</strong></div><div class="task-nav"><button id="prevTask">‹ Prev</button><span>${task.taskNo} / 10</span><button id="nextTask">Next ›</button></div></section>`
 }
 
 function highlightedCode(task: WebTask) {
@@ -130,13 +130,15 @@ function renderLearn(task: WebTask) {
   return `<div class="learn-layout">
     <section class="panel learn-main">
       <div class="panel-heading"><h1>${task.title}</h1><span>Learn</span></div>
-      <div class="preview-grid">
+      <div class="learn-workspace">
         <div class="preview-card"><div class="preview-label">Interactive Live Website</div><iframe title="Live website" sandbox="allow-scripts" srcdoc="${escapeHtml(previewHtml(task))}"></iframe></div>
+        <div class="learn-code">
+          <div class="code-heading"><strong>Complete Source Code</strong><span>${lines.length} lines</span></div>
+          <div class="code-window" id="codeWindow">${highlightedCode(task)}</div>
+          <aside class="explanation"><strong>Line ${state.line + 1} Explanation</strong><p>${escapeHtml(task.explanations[state.line] || 'This line contributes to the lesson.')}</p></aside>
+          <div class="line-nav"><button id="prevLine" ${state.line === 0 ? 'disabled' : ''}>‹ Previous Line</button><button id="nextLine" ${state.line >= lines.length - 1 ? 'disabled' : ''}>Next Line ›</button></div>
+        </div>
       </div>
-      <div class="code-heading"><strong>Complete Source Code</strong><span>${lines.length} lines</span></div>
-      <div class="code-window" id="codeWindow">${highlightedCode(task)}</div>
-      <aside class="explanation"><strong>Line ${state.line + 1} Explanation</strong><p>${escapeHtml(task.explanations[state.line] || 'This line contributes to the lesson.')}</p></aside>
-      <div class="line-nav"><button id="prevLine" ${state.line === 0 ? 'disabled' : ''}>‹ Previous Line</button><button id="nextLine" ${state.line >= lines.length - 1 ? 'disabled' : ''}>Next Line ›</button></div>
     </section>
   </div>`
 }

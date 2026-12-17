@@ -17,19 +17,21 @@ button { padding:10px 16px; border:0; border-radius:8px; background:#2563eb; col
     </div>
   </header>
   <div class="theme-menu" id="themeMenu" hidden>${[`classic`,`dark`,`glass`,`game`].map(e=>`<button data-theme="${e}" class="${e===f.theme?`selected`:``}">${l[e]}</button>`).join(``)}</div>`}function x(e){let t=[`Learn`,`Visual`,`Experiment`,`Challenge`,`Quiz`],n=Object.values(f.challenge).filter(e=>e.completed).length,r=n>=150?3:n>=100?2:+(n>=50);return`<nav class="tabs" aria-label="Learning sections">${t.map(e=>`<button data-tab="${e}" class="${f.tab===e?`active`:``}">${e}</button>`).join(``)}</nav>
-  <section class="task-strip"><div><span>Chapter ${e.chapterId} · Certificates ${r}/3 · Challenges ${n}/150</span><strong>${e.title}</strong></div><div class="task-nav"><button id="prevTask">‹ Previous</button><span>${e.taskNo} / 10</span><button id="nextTask">Next ›</button></div></section>`}function S(e){return e.source.split(`
+  <section class="task-strip"><div><span>Chapter ${e.chapterId} · Certificates ${r}/3 · Challenges ${n}/150</span><strong>${e.title}</strong></div><div class="task-nav"><button id="prevTask">‹ Prev</button><span>${e.taskNo} / 10</span><button id="nextTask">Next ›</button></div></section>`}function S(e){return e.source.split(`
 `).map((e,t)=>`<button class="code-line ${t===f.line?`selected`:``}" data-line="${t}"><span>${t+1}</span><code>${h(e)}</code></button>`).join(``)}function C(e){f.line=Math.min(f.line,e.source.split(`
 `).length-1);let t=e.source.split(`
 `);return`<div class="learn-layout">
     <section class="panel learn-main">
       <div class="panel-heading"><h1>${e.title}</h1><span>Learn</span></div>
-      <div class="preview-grid">
+      <div class="learn-workspace">
         <div class="preview-card"><div class="preview-label">Interactive Live Website</div><iframe title="Live website" sandbox="allow-scripts" srcdoc="${h(g(e))}"></iframe></div>
+        <div class="learn-code">
+          <div class="code-heading"><strong>Complete Source Code</strong><span>${t.length} lines</span></div>
+          <div class="code-window" id="codeWindow">${S(e)}</div>
+          <aside class="explanation"><strong>Line ${f.line+1} Explanation</strong><p>${h(e.explanations[f.line]||`This line contributes to the lesson.`)}</p></aside>
+          <div class="line-nav"><button id="prevLine" ${f.line===0?`disabled`:``}>‹ Previous Line</button><button id="nextLine" ${f.line>=t.length-1?`disabled`:``}>Next Line ›</button></div>
+        </div>
       </div>
-      <div class="code-heading"><strong>Complete Source Code</strong><span>${t.length} lines</span></div>
-      <div class="code-window" id="codeWindow">${S(e)}</div>
-      <aside class="explanation"><strong>Line ${f.line+1} Explanation</strong><p>${h(e.explanations[f.line]||`This line contributes to the lesson.`)}</p></aside>
-      <div class="line-nav"><button id="prevLine" ${f.line===0?`disabled`:``}>‹ Previous Line</button><button id="nextLine" ${f.line>=t.length-1?`disabled`:``}>Next Line ›</button></div>
     </section>
   </div>`}function w(e){return`<div class="section-grid visual-layout">
     <section class="panel"><div class="panel-heading"><h2>How the website is built</h2></div>

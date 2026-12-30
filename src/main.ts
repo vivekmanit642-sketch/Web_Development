@@ -1,8 +1,11 @@
 import './style.css'
+import { openCodingLab, languages } from './coding-lab'
+import type { ProgramLanguage } from './programs'
+import { blanksFor, filledSource, isComplete, type FillLevel } from './fill-code'
 import { levels, webTasks, type WebTask } from './webAcademy'
 
 type Theme = 'classic' | 'dark' | 'glass' | 'game'
-type Tab = 'Learn' | 'Visual' | 'Experiment' | 'Challenge' | 'Quiz'
+type Tab = 'Learn' | 'Visual' | 'Experiment' | 'Challenge' | 'Quiz' | 'Fill Code'
 
 type ChallengeState = {
   accepted: string[]
@@ -35,6 +38,8 @@ const state = {
   tab: load<Tab>('wa-tab', 'Learn'),
   theme: (localStorage.getItem('wa-theme') as Theme) || 'classic',
   line: 0,
+  fillLevel: load<FillLevel>('wa-fill-level', 1),
+  fillAnswers: load<Record<string, Record<number,string>>>('wa-fill-answers', {}),
   challenge: load<Record<string, ChallengeState>>('wa-challenges', {}),
   quiz: load<Record<string, { answers: number[]; completed: boolean }>>('wa-quizzes', {}),
   experimentValues: load<Record<string, Record<string, string>>>('wa-experiment-values', {}),
@@ -86,6 +91,8 @@ function saveState() {
   save('wa-tab', state.tab)
   save('wa-challenges', state.challenge)
   save('wa-quizzes', state.quiz)
+  save('wa-fill-level', state.fillLevel)
+  save('wa-fill-answers', state.fillAnswers)
   save('wa-experiment-values', state.experimentValues)
   localStorage.setItem('wa-theme', state.theme)
   document.documentElement.dataset.theme = state.theme
@@ -97,6 +104,7 @@ function renderHeader(task: WebTask) {
   return `<header class="topbar">
     <div class="brand"><div class="brand-logo">&lt;/&gt;</div><div><div class="brand-title">Code With Vivek</div><div class="brand-subtitle">Web Development Academy</div></div></div>
     <div class="nav-controls">
+      <label>Technology<select id="technologySelect"><option value="web">Web Development</option>${languages.map(l=>`<option value="${l}">${l}</option>`).join('')}</select></label>
       <label>Level<select id="levelSelect">${levels.map(item => `<option value="${item.id}" ${item.id === state.levelId ? 'selected' : ''}>${item.title}</option>`).join('')}</select></label>
       <label>Chapter<select id="chapterSelect">${level.chapters.map(item => `<option value="${item.id}" ${item.id === state.chapterId ? 'selected' : ''}>${item.id}. ${item.title}</option>`).join('')}</select></label>
       <label>Topic / Task<select id="taskSelect">${chapter.topics.map((topic, i) => {
@@ -113,7 +121,7 @@ function renderHeader(task: WebTask) {
 }
 
 function renderTabs(task: WebTask) {
-  const tabs: Tab[] = ['Learn','Visual','Experiment','Challenge','Quiz']
+  const tabs: Tab[] = ['Learn','Visual','Experiment','Challenge','Quiz','Fill Code']
   const completedChallenges = Object.values(state.challenge).filter(item => item.completed).length
   const certificates = completedChallenges >= 150 ? 3 : completedChallenges >= 100 ? 2 : completedChallenges >= 50 ? 1 : 0
   return `<nav class="tabs" aria-label="Learning sections">${tabs.map(tab => `<button data-tab="${tab}" class="${state.tab === tab ? 'active' : ''}">${tab}</button>`).join('')}</nav>
@@ -231,6 +239,110 @@ function renderQuiz(task: WebTask) {
   return renderQuiz(task)
 }
 
+function fillKey(task: WebTask) { return task.id + ':' + state.fillLevel }
+function fillData(task: WebTask) {
+  const blanks = blanksFor(task.source, state.fillLevel)
+  const answers = state.fillAnswers[fillKey(task)] ||= {}
+  return { blanks, answers }
+}
+
+function renderFillCode(task: WebTask) {
+  const { blanks, answers } = fillData(task)
+  const source = task.source.split('\n').map((line, index) => {
+    let cursor = 0
+    let content = ''
+    for (const b of blanks.filter(b => b.line === index)) {
+      content += escapeHtml(line.slice(cursor, b.start))
+      content += `<span class="fill-slot"><input data-fill="${b.id}" aria-label="Blank ${b.id+1}, line ${index+1}" spellcheck="false" autocomplete="off" autocapitalize="off" ${state.fillLevel === 1 ? 'readonly' : ''} value="${escapeHtml(answers[b.id] || '')}" style="width:${Math.min(24,Math.max(6,b.answer.length+2))}ch"><span class="fill-feedback" data-feedback="${b.id}"></span><small class="fill-hint" data-fill-hint="${b.id}" hidden></small></span>`
+      cursor = b.end
+    }
+    return `<div class="fill-line"><span class="fill-number">${index+1}</span><code>${content + escapeHtml(line.slice(cursor))}</code></div>`
+  }).join('')
+  // For level one only, present precisely the missing words, shuffled once per render.
+  const words = state.fillLevel === 1 ? [...blanks].map(b=>({b,key:Math.random()})).sort((a,b)=>a.key-b.key).map(item=>item.b).map(b=>`<button class="secondary" data-fill-word="${b.id}">${escapeHtml(b.answer)}</button>`).join('') : ''
+  return `<section class="panel fill-code"><div class="panel-heading"><h2>${escapeHtml(task.title)}</h2><span>Fill the Code</span></div>
+    <div class="fill-levels">${([1,2,3] as FillLevel[]).map(l=>`<button data-fill-level="${l}" class="${l === state.fillLevel ? 'primary' : 'secondary'}">Level ${l}</button>`).join('')}</div>
+    <div class="preview-card"><div class="preview-label">Live Website Preview</div><iframe id="fill-preview" title="Fill Code output" sandbox="allow-scripts" srcdoc="&lt;p&gt;Complete the code, then Run.&lt;/p&gt;"></iframe></div>
+    <div class="fill-progress"><span id="fill-count"></span><progress id="fill-progress" max="${blanks.length}" value="0"></progress></div>
+    <div class="fill-source" aria-label="Code with blanks">${source}</div>
+    ${words ? `<div class="fill-word-list"><strong>Available Words</strong><div>${words}</div></div>` : ''}
+    <div class="fill-actions"><button id="fill-reset" class="secondary">Reset</button><button id="fill-hint" class="secondary">Hint</button><button id="fill-run" class="primary" disabled>Run</button></div><p id="fill-status" aria-live="polite"></p></section>`
+}
+
+function bindFillCode(task: WebTask) {
+  const { blanks, answers } = fillData(task)
+  let active = blanks.find(b=>answers[b.id]!==b.answer)?.id ?? 0
+  const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('[data-fill]'))
+  const select = (id:number) => {
+    active=id
+    inputs.forEach(input=>input.classList.toggle('fill-active', Number(input.dataset.fill)===active))
+  }
+  const refresh = () => {
+    for (const b of blanks) {
+      const input = inputs.find(i=>Number(i.dataset.fill)===b.id)!
+      const value = answers[b.id] || ''
+      const correct = value===b.answer
+      if(input.value!==value) input.value=value
+      input.classList.toggle('fill-correct',correct)
+      const feedback=document.querySelector<HTMLElement>(`[data-feedback="${b.id}"]`)!
+      feedback.innerHTML = state.fillLevel!==1 && !correct ? [...value].map((c,i)=>`<span class="${c===b.answer[i]?'letter-correct':'letter-wrong'}">${escapeHtml(c)}</span>`).join('') : ''
+      feedback.hidden = !feedback.textContent
+      if(correct) { const hint=document.querySelector<HTMLElement>(`[data-fill-hint="${b.id}"]`)!; hint.hidden=true; hint.textContent='' }
+    }
+    const count=blanks.filter(b=>answers[b.id]===b.answer).length
+    const complete=isComplete(blanks,answers)
+    document.querySelector('#fill-count')!.textContent=`${count}/${blanks.length} Completed`
+    const progress=document.querySelector<HTMLProgressElement>('#fill-progress')!; progress.value=count;progress.classList.toggle('complete',complete)
+    document.querySelector<HTMLButtonElement>('#fill-run')!.disabled=!complete
+    document.querySelector<HTMLButtonElement>('#fill-hint')!.disabled=complete
+    document.querySelectorAll<HTMLButtonElement>('[data-fill-word]').forEach(btn=>{
+      const b=blanks.find(b=>b.id===Number(btn.dataset.fillWord))!
+      const matching=blanks.filter(x=>x.answer===b.answer)
+      const used=matching.filter(x=>answers[x.id]===x.answer).length
+      btn.disabled=matching.indexOf(b)<used
+    })
+    saveState()
+  }
+  const invalidatePreview=()=>{
+    const preview=document.querySelector<HTMLIFrameElement>('#fill-preview')!
+    preview.srcdoc='<p>Complete the code, then Run.</p>'
+    document.querySelector('#fill-status')!.textContent=''
+  }
+  inputs.forEach(input=>{
+    const id=Number(input.dataset.fill)
+    input.addEventListener('focus',()=>select(id))
+    input.addEventListener('click',()=>select(id))
+    input.addEventListener('input',()=>{answers[id]=input.value;invalidatePreview();refresh()})
+  })
+  document.querySelectorAll<HTMLButtonElement>('[data-fill-word]').forEach(btn=>btn.addEventListener('click',()=>{
+    if (blanks.find(b=>b.id===active)?.answer===answers[active]) {
+      const next=blanks.find(b=>answers[b.id]!==b.answer); if(!next) return; select(next.id)
+    }
+    const b=blanks.find(b=>b.id===Number(btn.dataset.fillWord))!
+    answers[active]=b.answer
+    if(blanks.find(x=>x.id===active)?.answer===b.answer) {
+      const next=blanks.find(x=>answers[x.id]!==x.answer)
+      if(next)select(next.id)
+    }
+    invalidatePreview();refresh()
+  }))
+  document.querySelectorAll<HTMLButtonElement>('[data-fill-level]').forEach(btn=>btn.addEventListener('click',()=>{state.fillLevel=Number(btn.dataset.fillLevel) as FillLevel;render()}))
+  document.querySelector('#fill-reset')?.addEventListener('click',()=>{ delete state.fillAnswers[fillKey(task)];render() })
+  document.querySelector('#fill-hint')?.addEventListener('click',()=>{
+    const b=blanks.find(b=>b.id===active && answers[b.id]!==b.answer) || blanks.find(b=>answers[b.id]!==b.answer)
+    if(!b)return
+    select(b.id)
+    const hint=document.querySelector<HTMLElement>(`[data-fill-hint="${b.id}"]`)!
+    hint.textContent=b.answer;hint.hidden=false
+  })
+  document.querySelector('#fill-run')?.addEventListener('click',()=>{
+    if(!isComplete(blanks,answers))return
+    document.querySelector<HTMLIFrameElement>('#fill-preview')!.srcdoc=filledSource(task.source,blanks,answers)
+    document.querySelector('#fill-status')!.textContent='Code completed. Live preview updated.'
+  })
+  select(active);refresh()
+}
+
 function render() {
   const task = getTask()
   document.documentElement.dataset.theme = state.theme
@@ -240,6 +352,7 @@ function render() {
     ${state.tab === 'Experiment' ? renderExperiment(task) : ''}
     ${state.tab === 'Challenge' ? renderChallenge(task) : ''}
     ${state.tab === 'Quiz' ? renderQuiz(task) : ''}
+    ${state.tab === 'Fill Code' ? renderFillCode(task) : ''}
   </div></main>`
   bind(task)
   saveState()
@@ -269,6 +382,8 @@ function placeBlock(task: WebTask, blockId: string) {
 }
 
 function bind(task: WebTask) {
+  document.querySelector<HTMLSelectElement>('#technologySelect')?.addEventListener('change', ev => { const value=(ev.target as HTMLSelectElement).value; if(value!=='web')openCodingLab(app,value as ProgramLanguage,render) })
+  if (state.tab === 'Fill Code') bindFillCode(task)
   document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button => button.addEventListener('click', () => {
     state.tab = button.dataset.tab as Tab
     render()

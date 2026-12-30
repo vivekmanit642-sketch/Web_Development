@@ -194,3 +194,24 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   .task-nav{gap:4px}
   .task-nav button{min-height:36px}
 }
+
+/* Additive Fill Code mode; uses all existing theme variables. */
+.fill-code { display:grid; gap:12px; min-width:0; }
+.fill-levels,.fill-actions,.fill-word-list>div { display:flex; gap:8px; flex-wrap:wrap; }
+.fill-actions button { flex:1; min-width:80px; }
+.fill-progress { display:grid; gap:4px; font-size:.9rem; }
+.fill-progress progress { width:100%; accent-color:#60a5fa; }
+.fill-progress progress.complete { accent-color:var(--correct); }
+.fill-source { background:var(--workspace); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px; min-width:0; }
+.fill-line { display:flex; align-items:flex-start; gap:8px; margin:4px 0; min-width:0; }
+.fill-line code { white-space:pre-wrap; overflow-wrap:anywhere; min-width:0; flex:1; font:14px/1.9 ui-monospace,monospace; }
+.fill-number { color:var(--secondary); width:2.2ch; text-align:right; flex-shrink:0; font:12px/2.2 ui-monospace,monospace; }
+.fill-slot { display:inline-flex; flex-direction:column; vertical-align:top; max-width:100%; margin:0 2px; }
+.fill-slot input { font:inherit; max-width:100%; min-width:0; height:30px; background:var(--slot); color:var(--text); border:1px solid var(--border); border-radius:4px; padding:0 4px; }
+.fill-slot input.fill-active:focus { outline:2px solid var(--active); outline-offset:1px; }
+.fill-slot input.fill-correct { color:var(--correct); }
+.fill-feedback,.fill-hint { font:12px/1.25 ui-monospace,monospace; text-align:center; overflow-wrap:anywhere; }
+.fill-feedback[hidden],.fill-hint[hidden] { display:none; }
+.letter-correct { color:var(--correct); }
+.letter-wrong { color:var(--incorrect); }
+.fill-hint { color:var(--secondary); }

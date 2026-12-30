@@ -1,4 +1,6 @@
 import './style.css'
+import { openCodingLab, languages } from './coding-lab'
+import type { ProgramLanguage } from './programs'
 import { blanksFor, filledSource, isComplete, type FillLevel } from './fill-code'
 import { levels, webTasks, type WebTask } from './webAcademy'
 
@@ -102,6 +104,7 @@ function renderHeader(task: WebTask) {
   return `<header class="topbar">
     <div class="brand"><div class="brand-logo">&lt;/&gt;</div><div><div class="brand-title">Code With Vivek</div><div class="brand-subtitle">Web Development Academy</div></div></div>
     <div class="nav-controls">
+      <label>Technology<select id="technologySelect"><option value="web">Web Development</option>${languages.map(l=>`<option value="${l}">${l}</option>`).join('')}</select></label>
       <label>Level<select id="levelSelect">${levels.map(item => `<option value="${item.id}" ${item.id === state.levelId ? 'selected' : ''}>${item.title}</option>`).join('')}</select></label>
       <label>Chapter<select id="chapterSelect">${level.chapters.map(item => `<option value="${item.id}" ${item.id === state.chapterId ? 'selected' : ''}>${item.id}. ${item.title}</option>`).join('')}</select></label>
       <label>Topic / Task<select id="taskSelect">${chapter.topics.map((topic, i) => {
@@ -379,6 +382,7 @@ function placeBlock(task: WebTask, blockId: string) {
 }
 
 function bind(task: WebTask) {
+  document.querySelector<HTMLSelectElement>('#technologySelect')?.addEventListener('change', ev => { const value=(ev.target as HTMLSelectElement).value; if(value!=='web')openCodingLab(app,value as ProgramLanguage,render) })
   if (state.tab === 'Fill Code') bindFillCode(task)
   document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button => button.addEventListener('click', () => {
     state.tab = button.dataset.tab as Tab

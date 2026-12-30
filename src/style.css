@@ -215,3 +215,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .letter-correct { color:var(--correct); }
 .letter-wrong { color:var(--incorrect); }
 .fill-hint { color:var(--secondary); }
+.coding-blocks { display:flex; flex-wrap:wrap; gap:8px; }
+.coding-blocks button { max-width:100%; text-align:left; overflow-wrap:anywhere; white-space:pre-wrap; }
+.coding-console { background:#101e35; color:#dbeafe; border-radius:10px; padding:12px; }
+.coding-console pre { color:#86efac; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; }
+.coding-editor { width:100%; min-height:260px; font:14px/1.65 ui-monospace,monospace; }
+.coding-lab .generated-code { white-space:pre-wrap; overflow-wrap:anywhere; }

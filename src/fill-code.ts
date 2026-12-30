@@ -3,12 +3,12 @@ export type FillLevel = 1 | 2 | 3
 export type Blank = { id: number; line: number; start: number; end: number; answer: string }
 const preferred = /^(h[1-6]|div|main|section|button|input|form|label|table|tr|td|ul|li|a|img|p|id|class|href|src|type|display|color|background|padding|margin|border|width|height|grid|flex|center|const|let|var|function|return|if|else|for|while|document|getElementById|querySelector|addEventListener|textContent|innerHTML|classList|click|alert|style|value|length|map|filter|fetch)$/i
 
-export function blanksFor(source: string, level: FillLevel): Blank[] {
+export function blanksFor(source: string, level: FillLevel, programming = false): Blank[] {
   const candidates: Omit<Blank, 'id'>[] = []
   source.split('\n').forEach((line, index) => {
     if (/^\s*(<!doctype|<\/?html|<\/?head|<meta|<title|<\/?style>|<\/?script>|<\/?body>)/i.test(line)) return
     for (const match of line.matchAll(/[A-Za-z_$][\w$-]*/g)) {
-      if (preferred.test(match[0])) candidates.push({line: index, start: match.index!, end: match.index! + match[0].length, answer: match[0]})
+      if (programming || preferred.test(match[0])) candidates.push({line: index, start: match.index!, end: match.index! + match[0].length, answer: match[0]})
     }
   })
   const distinct = candidates.filter((b,i,a)=>a.findIndex(x=>x.answer===b.answer)===i)
